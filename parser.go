@@ -19,6 +19,14 @@ type Config struct {
 	Proxies []map[string]any `yaml:"proxies"`
 }
 
+var (
+	// ErrNoProxies reports that the Clash subscription contains no proxies.
+	ErrNoProxies = E.New("no proxies found")
+	// ErrNoSupportedProxies reports that the Clash subscription contains
+	// proxies but none of them uses a supported protocol.
+	ErrNoSupportedProxies = E.New("no supported proxies found")
+)
+
 // ParseClashSubscription converts supported Clash proxies into sing-box outbounds.
 // Unsupported protocols are skipped. The context is currently unused.
 func ParseClashSubscription(_ context.Context, content string) ([]option.Outbound, error) {
@@ -265,5 +273,8 @@ func ParseClashSubscription(_ context.Context, content string) ([]option.Outboun
 	if len(outbounds) > 0 {
 		return outbounds, nil
 	}
-	return nil, E.New("no servers found")
+	if len(config.Proxies) == 0 {
+		return nil, ErrNoProxies
+	}
+	return nil, ErrNoSupportedProxies
 }
